@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Email Drafting Agent</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f5f7fb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #68748a;
+      --line: #e6eaf1;
+      --blue: #4f62d8;
+      --blue-dark: #394bbd;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 85% 0%, rgba(216, 225, 255, .6), transparent 36rem),
+        #f5f7fb;
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    .topbar {
+      height: 72px;
+      padding: 0 max(24px, calc((100% - 1120px) / 2));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(222, 228, 239, .8);
+      background: rgba(255, 255, 255, .72);
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 720; letter-spacing: -.025em; }
+    .brand-mark {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border-radius: 11px;
+      color: white;
+      background: linear-gradient(145deg, #6679ee, #4355c7);
+      box-shadow: 0 5px 12px rgba(79, 98, 216, .23);
+    }
+
+    .privacy-pill, .eyebrow, .draft-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #59667d;
+      font-size: .82rem;
+      font-weight: 600;
+    }
+
+    .privacy-dot { width: 8px; height: 8px; border-radius: 50%; background: #42a77a; }
+
+    .page {
+      width: min(1120px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 58px 0 72px;
+    }
+
+    .intro { max-width: 720px; margin-bottom: 32px; }
+    .eyebrow { margin: 0 0 12px; color: var(--blue); text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; }
+    h1 { margin: 0; font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.1; letter-spacing: -.055em; }
+    .intro-copy { max-width: 600px; margin: 14px 0 0; color: var(--muted); font-size: 1.05rem; line-height: 1.65; }
+
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); gap: 22px; align-items: start; }
+    .card { border: 1px solid var(--line); border-radius: 18px; background: #fff; box-shadow: 0 10px 32px rgba(29, 46, 82, .055); }
+    .compose-card, .result-card { padding: clamp(22px, 3vw, 32px); }
+    .card-heading { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 25px; }
+    .step {
+      display: grid;
+      flex: 0 0 34px;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid #e0e5ff;
+      border-radius: 11px;
+      color: var(--blue);
+      background: #f1f3ff;
+      font-size: .86rem;
+      font-weight: 700;
+    }
+
+    h2 { margin: 0; font-size: 1.12rem; letter-spacing: -.025em; }
+    .card-subtitle { margin: 5px 0 0; color: var(--muted); font-size: .91rem; line-height: 1.5; }
+    .field-label { display: block; margin-bottom: 9px; font-size: .9rem; font-weight: 650; }
+    .instruction-input, .draft-input, .tone-select {
+      width: 100%;
+      border: 1px solid #dfe4ed;
+      border-radius: 11px;
+      color: #202b40;
+      background: #fff;
+      transition: border-color .16s ease, box-shadow .16s ease;
+    }
+
+    .instruction-input, .draft-input { padding: 13px 14px; line-height: 1.6; resize: vertical; }
+    .instruction-input { min-height: 156px; }
+    .draft-input { min-height: 310px; }
+    .instruction-input::placeholder { color: #99a2b2; }
+    .instruction-input:focus, .draft-input:focus, .tone-select:focus {
+      outline: none;
+      border-color: #8390ec;
+      box-shadow: 0 0 0 4px rgba(79, 98, 216, .12);
+    }
+
+    .field-hint { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; color: #8490a2; font-size: .78rem; }
+    .composer-controls { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-top: 24px; }
+    .tone-field { width: min(180px, 45%); }
+    .tone-select { height: 44px; padding: 0 12px; }
+    .primary-button {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 17px;
+      border: 0;
+      border-radius: 10px;
+      color: white;
+      background: var(--blue);
+      box-shadow: 0 5px 12px rgba(79, 98, 216, .2);
+      cursor: pointer;
+      font-weight: 650;
+      transition: background .16s ease, transform .16s ease, box-shadow .16s ease;
+    }
+
+    .primary-button:hover { background: var(--blue-dark); box-shadow: 0 7px 16px rgba(79, 98, 216, .25); transform: translateY(-1px); }
+    .primary-button:focus-visible, .tone-select:focus-visible { outline: 3px solid rgba(79, 98, 216, .3); outline-offset: 3px; }
+    .message { margin: 18px 0 0; padding: 12px 14px; border-radius: 10px; font-size: .9rem; line-height: 1.5; }
+    .message-error { border: 1px solid #f4d3d5; color: #982f3b; background: #fff5f5; }
+    .message-success { border: 1px solid #cce9d9; color: #24744d; background: #f1fbf5; }
+
+    .result-card { min-height: 380px; }
+    .result-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 24px; }
+    .draft-badge { padding: 6px 9px; border: 1px solid #dcefe5; border-radius: 999px; color: #347554; background: #f2faf5; font-size: .73rem; white-space: nowrap; }
+    .draft-badge span { width: 7px; height: 7px; border-radius: 50%; background: #54ab7c; }
+    .subject-field { margin-bottom: 18px; }
+    .subject-input { min-height: 44px; resize: vertical; }
+    .save-button { width: 100%; margin-top: 18px; }
+    .empty-state { padding: 38px 12px 26px; text-align: center; }
+    .empty-icon { display: grid; width: 56px; height: 56px; margin: 0 auto 17px; place-items: center; border: 1px solid #e7eaff; border-radius: 17px; color: var(--blue); background: #f5f6ff; }
+    .empty-state h3 { margin: 0; font-size: 1rem; letter-spacing: -.02em; }
+    .empty-state p { max-width: 250px; margin: 9px auto 0; color: var(--muted); font-size: .88rem; line-height: 1.55; }
+    .divider { height: 1px; margin: 8px 0 21px; background: var(--line); }
+    .tips-title { margin: 0 0 14px; font-size: .83rem; font-weight: 700; }
+    .tips { display: grid; gap: 13px; margin: 0; padding: 0; list-style: none; }
+    .tips li { display: flex; gap: 10px; color: var(--muted); font-size: .84rem; line-height: 1.45; }
+    .check { flex: 0 0 auto; color: #4c9a70; font-weight: 800; }
+    .footnote { margin: 22px 0 0; color: #8490a2; font-size: .77rem; line-height: 1.5; }
+
+    @media (max-width: 760px) {
+      .page { padding-top: 42px; }
+      .workspace { grid-template-columns: 1fr; }
+      .result-card { min-height: 0; }
+    }
+
+    @media (max-width: 480px) {
+      .topbar { height: 64px; padding: 0 18px; }
+      .privacy-pill { font-size: .72rem; }
+      .page { width: calc(100% - 32px); padding: 34px 0 48px; }
+      .composer-controls { align-items: stretch; flex-direction: column; }
+      .tone-field { width: 100%; }
+      .primary-button { width: 100%; }
+      .field-hint { align-items: flex-start; flex-direction: column; gap: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+          <path d="M4 6.5h16v11H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="m5 7.5 7 5.3 7-5.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span>Email Drafting Agent</span>
+    </div>
+    <span class="privacy-pill"><span class="privacy-dot"></span>Drafts stay yours</span>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <p class="eyebrow">A clearer way to write</p>
+      <h1>Find the right words.<br>Send with confidence.</h1>
+      <p class="intro-copy">Tell us what you want to say. Get a thoughtful first draft, then make it sound like you.</p>
+    </section>
+
+    <div class="workspace">
+      <section class="card compose-card" aria-labelledby="compose-title">
+        <div class="card-heading">
+          <span class="step" aria-hidden="true">01</span>
+          <div>
+            <h2 id="compose-title">What should the email say?</h2>
+            <p class="card-subtitle">A few details are enough to get started.</p>
+          </div>
+        </div>
+
+        <form method="post" action="/">
+          <label class="field-label" for="instruction">Your instructions</label>
+          <textarea class="instruction-input" id="instruction" name="instruction" rows="6" maxlength="2000"
+            aria-describedby="instruction-hint"
+            placeholder="For example: Ask my manager for Friday off. Keep it polite and mention I'll finish the report first.">{{ instruction }}</textarea>
+          <div class="field-hint" id="instruction-hint">
+            <span>Include who it's for and any details that matter.</span>
+            <span>Up to 2,000 characters</span>
+          </div>
+          <div class="composer-controls">
+            <div class="tone-field">
+              <label class="field-label" for="tone">Writing tone</label>
+              <select class="tone-select" id="tone" name="tone">
+                {% for t in tones %}
+                <option value="{{ t }}" {% if t == tone %}selected{% endif %}>{{ t|capitalize }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <button class="primary-button" type="submit">
+              <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none">
+                <path d="m10 2 1.65 5.35L17 9l-5.35 1.65L10 16l-1.65-5.35L3 9l5.35-1.65L10 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="m16 13 .8 2.2L19 16l-2.2.8L16 19l-.8-2.2L13 16l2.2-.8L16 13Z" fill="currentColor"/>
+              </svg>
+              Create my draft
+            </button>
+          </div>
+        </form>
+
+        {% if error %}<p class="message message-error" role="alert">{{ error }}</p>{% endif %}
+        {% if notice %}<p class="message message-success" role="status">{{ notice }}</p>{% endif %}
+      </section>
+
+      <section class="card result-card" aria-labelledby="result-title">
+        <div class="result-heading">
+          <div>
+            <h2 id="result-title">{% if draft %}Your email draft{% else %}Your draft space{% endif %}</h2>
+            <p class="card-subtitle">{% if draft %}Review and edit it before saving.{% else %}Your first draft will show up here.{% endif %}</p>
+          </div>
+          {% if draft %}<span class="draft-badge"><span></span>Ready to review</span>{% endif %}
+        </div>
+
+        {% if draft %}
+        <form method="post" action="/save">
+          <div class="subject-field">
+            <label class="field-label" for="subject">Subject</label>
+            <textarea class="draft-input subject-input" id="subject" name="subject" rows="1">{{ draft.subject }}</textarea>
+          </div>
+          <div>
+            <label class="field-label" for="body">Message</label>
+            <textarea class="draft-input" id="body" name="body" rows="12">{{ draft.body }}</textarea>
+          </div>
+          <input type="hidden" name="instruction" value="{{ instruction }}">
+          <input type="hidden" name="tone" value="{{ tone }}">
+          <button class="primary-button save-button" type="submit">
+            <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none">
+              <path d="M4 3.5h10l2.5 2.5v10.5H4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M7 3.5v5h6v-5M7 16.5v-5h6v5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+            Save draft to file
+          </button>
+        </form>
+        {% else %}
+        <div class="empty-state">
+          <span class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none">
+              <path d="M5 5.5h14v13H5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M8 9h8M8 12h8M8 15h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <h3>A little inspiration goes a long way</h3>
+          <p>Describe the message you need and your editable draft will appear here.</p>
+        </div>
+        <div class="divider"></div>
+        <p class="tips-title">A few helpful details</p>
+        <ul class="tips">
+          <li><span class="check" aria-hidden="true">✓</span><span>Who you are writing to and why</span></li>
+          <li><span class="check" aria-hidden="true">✓</span><span>Key dates, names, or context to include</span></li>
+          <li><span class="check" aria-hidden="true">✓</span><span>How you want the message to feel</span></li>
+        </ul>
+        {% endif %}
+
+        <p class="footnote">This tool creates text drafts only. It never reads or sends email.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
